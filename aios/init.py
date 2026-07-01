@@ -9,6 +9,7 @@ from .utils import ensure_dir
 
 DATA_DIRS = [
     "00_Inbox",
+    "01_Notes",
     "01_Notes/Computer_Science",
     "01_Notes/Programming",
     "01_Notes/AI",
@@ -16,12 +17,14 @@ DATA_DIRS = [
     "01_Notes/Physics",
     "01_Notes/Japanese",
     "02_Projects",
+    "03_Blog_Drafts",
     "03_Blog_Drafts/Viblo",
     "03_Blog_Drafts/Facebook",
     "03_Blog_Drafts/Long_Form",
     "04_Publication_Tracker",
     "05_Weekly_Reviews",
     "06_Templates",
+    "07_Assets",
     "07_Assets/images",
     "07_Assets/diagrams",
     "07_Assets/screenshots",

@@ -38,7 +38,7 @@ def error(name: str, message: str) -> Check:
     return Check("ERROR", name, message)
 
 
-def run_doctor(repo_root: Path) -> int:
+def run_doctor(repo_root: Path, *, timeout: int = 30) -> int:
     checks: list[Check] = []
     config: AiosConfig | None = None
 
@@ -52,7 +52,7 @@ def run_doctor(repo_root: Path) -> int:
         checks.append(check_templates(repo_root))
         checks.append(check_rclone_installed())
         checks.append(check_remote_name(config))
-        checks.append(check_remote_reachable(config))
+        checks.append(check_remote_reachable(config, timeout=timeout))
         checks.append(check_backup_dir(config))
     else:
         checks.extend(
@@ -132,7 +132,7 @@ def check_remote_name(config: AiosConfig) -> Check:
     return ok("rclone remote", f"Configured remote: {remote_spec(config)}")
 
 
-def check_remote_reachable(config: AiosConfig) -> Check:
+def check_remote_reachable(config: AiosConfig, *, timeout: int) -> Check:
     if not shutil.which("rclone"):
         return warn("Google Drive remote", "Skipped because rclone is not installed.")
     if not config.remote_name.strip() or not config.remote_path.strip():
@@ -143,10 +143,15 @@ def check_remote_reachable(config: AiosConfig) -> Check:
             capture_output=True,
             check=False,
             text=True,
-            timeout=15,
+            timeout=timeout,
         )
     except subprocess.TimeoutExpired:
-        return warn("Google Drive remote", f"Remote check timed out after 15 seconds: {remote_spec(config)}")
+        return warn(
+            "Google Drive remote",
+            f"Remote check timed out after {timeout} seconds: {remote_spec(config)}. "
+            "The remote may still be valid. Try manually running: "
+            f"rclone lsf {remote_spec(config)}",
+        )
     if result.returncode != 0:
         details = (result.stderr or result.stdout or "").strip()
         if details:

@@ -62,7 +62,7 @@ def test_copy(config: AiosConfig) -> int:
     preflight_rclone_config(config)
     if not config.local_root.exists() or not config.local_root.is_dir():
         raise RuntimeError(f"Local root must exist and be a directory before copy-up: {config.local_root}")
-    return run_rclone(["copy", str(config.local_root), remote_spec(config), "--progress"])
+    return run_rclone(["copy", str(config.local_root), remote_spec(config), "--create-empty-src-dirs", "--progress"])
 
 
 def backup(config: AiosConfig) -> Path:

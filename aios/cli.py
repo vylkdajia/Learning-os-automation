@@ -15,6 +15,16 @@ from .status import system_status
 from .sync import backup, sync_down, sync_up, test_copy
 
 
+def positive_int(value: str) -> int:
+    try:
+        parsed = int(value)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError("timeout must be a positive integer") from exc
+    if parsed < 1:
+        raise argparse.ArgumentTypeError("timeout must be at least 1 second")
+    return parsed
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="aios", description="AI Learning OS command line tool")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -47,7 +57,8 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("copy-up", help="Safer first test: rclone copy local data to Google Drive")
     sub.add_parser("backup", help="Create a timestamped local backup archive")
     sub.add_parser("status", help="Show current system state")
-    sub.add_parser("doctor", help="Run read-only health checks")
+    doctor = sub.add_parser("doctor", help="Run read-only health checks")
+    doctor.add_argument("--timeout", type=positive_int, default=30, help="Seconds to wait for Google Drive remote check")
     return parser
 
 
@@ -57,7 +68,7 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         if args.command == "doctor":
-            return run_doctor(repo_root)
+            return run_doctor(repo_root, timeout=args.timeout)
         config = load_config()
         if args.command == "init":
             created = initialize(config, repo_root)
