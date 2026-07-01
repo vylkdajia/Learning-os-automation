@@ -90,6 +90,10 @@ def ensure_config(local_root: Path | None = None) -> Path:
 
 def load_config() -> AiosConfig:
     path = ensure_config()
+    return parse_config_file(path)
+
+
+def parse_config_file(path: Path) -> AiosConfig:
     try:
         raw = tomllib.loads(path.read_text(encoding="utf-8"))
     except tomllib.TOMLDecodeError as exc:

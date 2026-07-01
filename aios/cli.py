@@ -4,6 +4,7 @@ import argparse
 from pathlib import Path
 
 from .config import ConfigError, config_path, load_config
+from .doctor import run_doctor
 from .indexer import update_index
 from .init import initialize
 from .notes import create_note
@@ -46,6 +47,7 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("copy-up", help="Safer first test: rclone copy local data to Google Drive")
     sub.add_parser("backup", help="Create a timestamped local backup archive")
     sub.add_parser("status", help="Show current system state")
+    sub.add_parser("doctor", help="Run read-only health checks")
     return parser
 
 
@@ -54,6 +56,8 @@ def main(argv: list[str] | None = None) -> int:
     repo_root = Path(__file__).resolve().parent.parent
 
     try:
+        if args.command == "doctor":
+            return run_doctor(repo_root)
         config = load_config()
         if args.command == "init":
             created = initialize(config, repo_root)
