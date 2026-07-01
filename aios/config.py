@@ -24,6 +24,20 @@ class AiosConfig:
     facebook_drafts_dir: str
 
 
+class ConfigError(Exception):
+    pass
+
+
+MINIMAL_CONFIG_EXAMPLE = """[paths]
+local_root = "/home/USER/Workspace/ai-learning-os/data"
+drive_root = "/home/USER/Drive/AI-Learning-OS"
+
+[rclone]
+remote_name = "gdrive"
+remote_path = "AI-Learning-OS"
+"""
+
+
 def config_dir() -> Path:
     if custom := os.environ.get(CONFIG_DIR_ENV):
         return Path(custom).expanduser()
@@ -76,20 +90,61 @@ def ensure_config(local_root: Path | None = None) -> Path:
 
 def load_config() -> AiosConfig:
     path = ensure_config()
-    raw = tomllib.loads(path.read_text(encoding="utf-8"))
-    paths = raw.get("paths", {})
-    rclone = raw.get("rclone", {})
-    behavior = raw.get("behavior", {})
-    publishing = raw.get("publishing", {})
+    try:
+        raw = tomllib.loads(path.read_text(encoding="utf-8"))
+    except tomllib.TOMLDecodeError as exc:
+        raise ConfigError(
+            f"Config file is not valid TOML: {path}\n"
+            f"Problem: {exc}\n\n"
+            f"Minimal valid config example:\n{MINIMAL_CONFIG_EXAMPLE}"
+        ) from exc
+
+    paths = section(raw, "paths", path)
+    rclone = section(raw, "rclone", path)
+    behavior = section(raw, "behavior", path)
+    publishing = section(raw, "publishing", path)
     return AiosConfig(
-        local_root=Path(paths.get("local_root", default_local_root())).expanduser(),
-        drive_root=Path(paths.get("drive_root", "~/Drive/AI-Learning-OS")).expanduser(),
-        remote_name=str(rclone.get("remote_name", "gdrive")),
-        remote_path=str(rclone.get("remote_path", "AI-Learning-OS")),
-        default_language=str(behavior.get("default_language", "vi")),
-        date_format=str(behavior.get("date_format", "%Y-%m-%d")),
-        auto_sync_after_create=bool(behavior.get("auto_sync_after_create", False)),
-        create_draft_only=bool(behavior.get("create_draft_only", True)),
-        viblo_drafts_dir=str(publishing.get("viblo_drafts_dir", "03_Blog_Drafts/Viblo")),
-        facebook_drafts_dir=str(publishing.get("facebook_drafts_dir", "03_Blog_Drafts/Facebook")),
+        local_root=Path(string_value(paths, "local_root", str(default_local_root()), path)).expanduser(),
+        drive_root=Path(string_value(paths, "drive_root", "~/Drive/AI-Learning-OS", path)).expanduser(),
+        remote_name=string_value(rclone, "remote_name", "gdrive", path),
+        remote_path=string_value(rclone, "remote_path", "AI-Learning-OS", path),
+        default_language=string_value(behavior, "default_language", "vi", path),
+        date_format=string_value(behavior, "date_format", "%Y-%m-%d", path),
+        auto_sync_after_create=bool_value(behavior, "auto_sync_after_create", False, path),
+        create_draft_only=bool_value(behavior, "create_draft_only", True, path),
+        viblo_drafts_dir=string_value(publishing, "viblo_drafts_dir", "03_Blog_Drafts/Viblo", path),
+        facebook_drafts_dir=string_value(publishing, "facebook_drafts_dir", "03_Blog_Drafts/Facebook", path),
     )
+
+
+def section(raw: dict, name: str, path: Path) -> dict:
+    value = raw.get(name, {})
+    if not isinstance(value, dict):
+        raise ConfigError(
+            f"Config section [{name}] must be a table in {path}.\n\n"
+            f"Minimal valid config example:\n{MINIMAL_CONFIG_EXAMPLE}"
+        )
+    return value
+
+
+def string_value(section_data: dict, key: str, default: str, path: Path) -> str:
+    value = section_data.get(key, default)
+    if not isinstance(value, str):
+        raise ConfigError(
+            f"Config value '{key}' must be a string in {path}.\n"
+            f"Example: {key} = \"{default}\"\n\n"
+            f"Minimal valid config example:\n{MINIMAL_CONFIG_EXAMPLE}"
+        )
+    return value
+
+
+def bool_value(section_data: dict, key: str, default: bool, path: Path) -> bool:
+    value = section_data.get(key, default)
+    if not isinstance(value, bool):
+        example = "true" if default else "false"
+        raise ConfigError(
+            f"Config value '{key}' must be true or false in {path}.\n"
+            f"Example: {key} = {example}\n\n"
+            f"Minimal valid config example:\n{MINIMAL_CONFIG_EXAMPLE}"
+        )
+    return value

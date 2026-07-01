@@ -63,11 +63,22 @@ Google Drive sync commands:
 
 ```bash
 python -m aios copy-up
+python -m aios sync-up --dry-run
 python -m aios sync-up
+python -m aios sync-down --dry-run
 python -m aios sync-down
 ```
 
-Use `copy-up` for the first test. Use `sync-up` or `sync-down` only when you are clear about which side should overwrite the other.
+Safe sync workflow:
+
+1. Use `copy-up` for the first upload test.
+2. Use `sync-up --dry-run` before a real upload sync.
+3. Review the dry-run output.
+4. Run `sync-up` only when the output is expected. Type `SYNC UP` when prompted, or pass `--yes` if you are scripting.
+5. Use `sync-down --dry-run` before a real download sync.
+6. Run `sync-down` only when the output is expected. Type `SYNC DOWN` when prompted, or pass `--yes` if you are scripting.
+
+`rclone sync` can delete files at the destination. Real `sync-up` and `sync-down` create a timestamped local backup first. Dry-runs do not create backups or change files.
 
 ## First Demo
 
@@ -112,6 +123,7 @@ rclone copy ./data gdrive:AI-Learning-OS --progress
 Then:
 
 ```bash
+python -m aios sync-up --dry-run
 python -m aios sync-up
 ```
 
@@ -123,6 +135,17 @@ See [docs/google-drive-setup.md](docs/google-drive-setup.md).
 - Keep `data/` private unless you intentionally publish selected files.
 - AI Learning OS creates drafts only.
 - Back up before risky sync operations.
+
+## Test Checklist
+
+- Malformed config prints a friendly error.
+- Wrong `local_root` type prints a friendly error.
+- Empty `local_root` blocks `sync-up`.
+- `sync-up --dry-run` previews without backup.
+- `sync-down --dry-run` previews without backup.
+- Missing source file for `viblo` or `facebook` prints a helpful path message.
+- Vietnamese titles become ASCII slugs, for example `he-thong-hoc-tap-bang-ai`.
+- Duplicate output filenames use `-2`, `-3`, and do not overwrite files.
 
 ## Repository Structure
 

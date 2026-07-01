@@ -14,7 +14,7 @@ def draft_stem(source: Path) -> str:
 
 def create_viblo_draft(config: AiosConfig, source: Path) -> Path:
     source = source.expanduser().resolve()
-    if not source.exists():
+    if not source.is_file():
         raise FileNotFoundError(source)
     date_text = today().strftime(config.date_format)
     title = read_markdown_title(source)
@@ -32,7 +32,7 @@ def create_viblo_draft(config: AiosConfig, source: Path) -> Path:
 
 def create_facebook_draft(config: AiosConfig, source: Path) -> Path:
     source = source.expanduser().resolve()
-    if not source.exists():
+    if not source.is_file():
         raise FileNotFoundError(source)
     date_text = today().strftime(config.date_format)
     title = read_markdown_title(source)

@@ -19,8 +19,18 @@ data/
 *.secret
 *token*
 *credentials*
+**/*token*
+**/*credentials*
 rclone.conf
+.rclone.conf
+**/rclone.conf
+rclone/
 .config/rclone/
+client_secret*.json
+oauth*.json
+*.credentials.json
+Credentials*.json
+credentials*.json
 
 # Editor and OS files.
 .idea/

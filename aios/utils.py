@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+import unicodedata
 from datetime import date, datetime
 from pathlib import Path
 
@@ -14,8 +15,10 @@ def now_stamp() -> str:
 
 
 def slugify(text: str) -> str:
-    value = text.strip().lower()
-    value = re.sub(r"[^\w\s-]", "", value, flags=re.UNICODE)
+    value = text.strip().lower().replace("đ", "d")
+    value = unicodedata.normalize("NFKD", value)
+    value = value.encode("ascii", "ignore").decode("ascii")
+    value = re.sub(r"[^a-z0-9\s-]", "", value)
     value = re.sub(r"[\s_]+", "-", value)
     value = re.sub(r"-+", "-", value).strip("-")
     return value or "untitled"
@@ -32,8 +35,13 @@ def ensure_dir(path: Path) -> Path:
 
 def write_new_file(path: Path, content: str) -> Path:
     ensure_dir(path.parent)
-    if path.exists():
-        raise FileExistsError(f"File already exists: {path}")
+    original = path
+    counter = 2
+    while path.exists():
+        path = original.with_name(f"{original.stem}-{counter}{original.suffix}")
+        counter += 1
+    if path != original:
+        print(f"Output file already exists. Writing alternate file instead: {path}")
     path.write_text(content, encoding="utf-8")
     return path
 

@@ -3,7 +3,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from .config import config_path, load_config
+from .config import ConfigError, config_path, load_config
 from .indexer import update_index
 from .init import initialize
 from .notes import create_note
@@ -36,8 +36,13 @@ def build_parser() -> argparse.ArgumentParser:
     review.add_argument("period", choices=["week"])
 
     sub.add_parser("index", help="Update README and publication trackers")
-    sub.add_parser("sync-up", help="Sync local data to Google Drive with rclone")
-    sub.add_parser("sync-down", help="Sync Google Drive data to local data with rclone")
+    sync_up_parser = sub.add_parser("sync-up", help="Sync local data to Google Drive with rclone")
+    sync_up_parser.add_argument("--yes", action="store_true", help="Skip typed confirmation for a real sync")
+    sync_up_parser.add_argument("--dry-run", action="store_true", help="Preview rclone sync without changing files")
+
+    sync_down_parser = sub.add_parser("sync-down", help="Sync Google Drive data to local data with rclone")
+    sync_down_parser.add_argument("--yes", action="store_true", help="Skip typed confirmation for a real sync")
+    sync_down_parser.add_argument("--dry-run", action="store_true", help="Preview rclone sync without changing files")
     sub.add_parser("copy-up", help="Safer first test: rclone copy local data to Google Drive")
     sub.add_parser("backup", help="Create a timestamped local backup archive")
     sub.add_parser("status", help="Show current system state")
@@ -46,10 +51,10 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
-    config = load_config()
     repo_root = Path(__file__).resolve().parent.parent
 
     try:
+        config = load_config()
         if args.command == "init":
             created = initialize(config, repo_root)
             print(f"Initialized AI Learning OS at {config.local_root}")
@@ -71,9 +76,9 @@ def main(argv: list[str] | None = None) -> int:
             for path in update_index(config):
                 print(path)
         elif args.command == "sync-up":
-            return sync_up(config)
+            return sync_up(config, repo_root=repo_root, yes=args.yes, dry_run=args.dry_run)
         elif args.command == "sync-down":
-            return sync_down(config)
+            return sync_down(config, repo_root=repo_root, yes=args.yes, dry_run=args.dry_run)
         elif args.command == "copy-up":
             return test_copy(config)
         elif args.command == "backup":
@@ -81,6 +86,14 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "status":
             print(system_status(config))
         return 0
+    except ConfigError as exc:
+        print(exc)
+        return 1
+    except FileNotFoundError as exc:
+        missing = exc.filename or str(exc)
+        print(f"Source file not found: {missing}")
+        print('Run python -m aios note "topic" first or check the path.')
+        return 1
     except Exception as exc:
         print(f"Error: {exc}")
         return 1
