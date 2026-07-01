@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ai-learning-os"
+version = "0.1.0"
+description = "Lightweight CLI automation for learning notes, drafts, projects, reviews, and Google Drive sync."
+readme = "README.md"
+requires-python = ">=3.11"
+authors = [
+  { name = "Anh Vinh" }
+]
+dependencies = []
+
+[project.scripts]
+aios = "aios.cli:main"
+
+[tool.setuptools]
+packages = ["aios"]

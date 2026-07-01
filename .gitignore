@@ -1,0 +1,29 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.venv/
+venv/
+build/
+dist/
+*.egg-info/
+
+# Local AI Learning OS data and backups may contain private notes.
+data/
+*.tar.gz
+
+# Secrets and credentials.
+.env
+.env.*
+*.secret
+*token*
+*credentials*
+rclone.conf
+.config/rclone/
+
+# Editor and OS files.
+.idea/
+.vscode/
+*.swp
+.DS_Store
